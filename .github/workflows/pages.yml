@@ -1,0 +1,47 @@
+name: Publish Bunker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Assemble the original Walking POV and verify both encodes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir site
+          cp -R assets vendor index.html *.js *.webp *.jpg site/
+          cat walking-ffdf7ed100-0{0..7}.part > site/assets/walking-pov-ffdf7ed100.mp4
+          cd site
+          echo 'ffdf7ed100dcce055f0e5f89e8d6fa8dc240bdfb04a5a06f6eeb29890b977cef  assets/walking-pov-ffdf7ed100.mp4' | sha256sum --check
+          echo 'c8d07bd0d321d849f5a6b7608ecf1fe6c9181bee6de61d812fc1424b3e1a9852  assets/walking-pov-c8d07bd0d3.mp4' | sha256sum --check
+          grep -q 'src="assets/walking-pov-ffdf7ed100.mp4" data-fallback="assets/walking-pov-c8d07bd0d3.mp4"' index.html
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
