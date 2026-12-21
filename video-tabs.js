@@ -12,10 +12,6 @@
 
   for (const video of players) {
     video.muted = true;
-    const primary = video.getAttribute('src');
-    const fallback = video.dataset.fallback;
-    const hevcType = 'video/mp4; codecs="hvc1.2.4.L120.90"';
-    if (fallback && !video.canPlayType(hevcType)) video.src = fallback;
     const notice = document.createElement('div');
     notice.className = 'playback-help';
     notice.hidden = true;
@@ -23,7 +19,7 @@
     retry.type = 'button';
     retry.textContent = 'Retry playback';
     const link = document.createElement('a');
-    link.href = primary;
+    link.href = video.getAttribute('src');
     link.target = '_blank';
     link.rel = 'noopener';
     link.textContent = 'Open original video';
@@ -77,17 +73,6 @@
       state.start();
     };
     video.addEventListener('error', () => {
-      // Only change sources for a codec or decode failure, never a slow connection.
-      if (fallback && video.getAttribute('src') === primary && [3, 4].includes(video.error?.code)) {
-        const at = video.currentTime;
-        const resume = state.active && (state.waiting || !video.paused);
-        state.ticket++;
-        clear();
-        video.src = fallback;
-        if (at > 0 && at < 24) video.currentTime = at;
-        if (resume || (state.active && !at)) state.start();
-        return;
-      }
       if (state.active) notice.hidden = false;
     });
     video.addEventListener('waiting', watch);
