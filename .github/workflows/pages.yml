@@ -18,17 +18,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Assemble the original Walking POV and verify both encodes
+      - name: Verify the sole Walking POV and unchanged Helicopter
         shell: bash
         run: |
           set -euo pipefail
-          mkdir site
-          cp -R assets vendor index.html *.js *.webp *.jpg site/
-          cat walking-ffdf7ed100-0{0..7}.part > site/assets/walking-pov-ffdf7ed100.mp4
+          mkdir -p site/assets
+          cp -R vendor index.html *.js *.webp *.jpg site/
+          for f in assets/*; do
+            case "$f" in assets/walking-pov-*.mp4) continue ;; esac
+            cp -R "$f" site/assets/
+          done
+          cat walking-93528d8d20-0{0..3}.part > site/assets/walking-pov-93528d8d20.mp4
           cd site
-          echo 'ffdf7ed100dcce055f0e5f89e8d6fa8dc240bdfb04a5a06f6eeb29890b977cef  assets/walking-pov-ffdf7ed100.mp4' | sha256sum --check
-          echo 'c8d07bd0d321d849f5a6b7608ecf1fe6c9181bee6de61d812fc1424b3e1a9852  assets/walking-pov-c8d07bd0d3.mp4' | sha256sum --check
-          grep -q 'src="assets/walking-pov-ffdf7ed100.mp4" data-fallback="assets/walking-pov-c8d07bd0d3.mp4"' index.html
+          echo '93528d8d20eb515a19a77be932921ae536ec4c2e3085ce13e2a2be16eac6d40a  assets/walking-pov-93528d8d20.mp4' | sha256sum --check
+          echo '5e908b78629e521a06689285f40b38e211675a83261ae20687227bcf2ddd47a9  assets/helicopter-5e908b7862.mp4' | sha256sum --check
+          test "$(find assets -name '*.mp4' | wc -l)" -eq 2
+          grep -q 'src="assets/walking-pov-93528d8d20.mp4"' index.html
+          if grep -q 'data-fallback' index.html; then exit 1; fi
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
